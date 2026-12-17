@@ -1,0 +1,20 @@
+# Core TV Premium para Arch Linux. Construir e instalar:  makepkg -si
+pkgname=coretv-premium
+pkgver=2.0.0
+pkgrel=1
+pkgdesc="Core TV Premium: canales en vivo, películas y series"
+arch=('x86_64')
+url="https://supportcoresolutions.com/tv"
+license=('custom')
+depends=('vlc')
+options=('!strip' '!debug')
+source=("CoreTV-Premium-2.0.0-linux-x86_64.tar.gz::https://github.com/coresolutions112-star/coretv-downloads/raw/linux-2.0/linux/CoreTV-Premium-2.0.0-linux-x86_64.tar.gz")
+sha256sums=('9e796e3d2c4d3197b34d85698108a6e224a3b752066b0fde69505f14b4356176')
+
+package() {
+  install -d "$pkgdir/opt" "$pkgdir/usr/bin"
+  cp -a "$srcdir/CoreTV-Premium/app" "$pkgdir/opt/coretv-premium"
+  ln -s "/opt/coretv-premium/bin/coretv-premium" "$pkgdir/usr/bin/coretv-premium"
+  install -Dm644 "$srcdir/CoreTV-Premium/coretv-premium.desktop" "$pkgdir/usr/share/applications/coretv-premium.desktop"
+  install -Dm644 "$srcdir/CoreTV-Premium/icon-256.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/coretv-premium.png"
+}
