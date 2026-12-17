@@ -6,6 +6,7 @@ DIR="$HOME/clip-studio"
 echo "==> Instalando programas necesarios (te pedirá tu contraseña)..."
 sudo pacman -Syu --needed --noconfirm ffmpeg ttf-dejavu uv unzip curl xdg-utils deno
 # cierra una versión anterior abierta para que arranque la nueva
+systemctl --user stop clip-studio 2>/dev/null || true
 pkill -f "uvicorn app:app --host 127.0.0.1 --port 8000" 2>/dev/null || true
 echo "==> Descargando Clip Studio..."
 TMP=$(mktemp -d)
@@ -20,28 +21,51 @@ cd "$DIR"
 echo "==> Preparando Python e instalando componentes (unos minutos)..."
 uv venv --allow-existing --python 3.12 .venv
 uv pip install --python .venv -r requirements.txt
-echo "==> Creando el lanzador..."
+echo "==> Creando el servicio (arranca solo, sin terminal)..."
+cat > "$DIR/servicio.sh" <<'SVC'
+#!/usr/bin/env bash
+# Lo ejecuta systemd: actualiza el descargador de YouTube y arranca Clip Studio.
+cd "$HOME/clip-studio"
+timeout 90 uv pip install --quiet --python .venv -U "yt-dlp[default,curl-cffi]" >/dev/null 2>&1 || true
+for b in chrome:google-chrome chromium:chromium brave:BraveSoftware/Brave-Browser vivaldi:vivaldi; do
+  if [ -d "$HOME/.config/${b#*:}" ]; then export CLIP_YTDLP_COOKIES_BROWSER="${b%%:*}"; break; fi
+done
+if [ -z "${CLIP_YTDLP_COOKIES_BROWSER:-}" ] && [ -d "$HOME/.mozilla/firefox" ]; then export CLIP_YTDLP_COOKIES_BROWSER=firefox; fi
+exec .venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000
+SVC
 cat > "$DIR/abrir.sh" <<'LAUNCH'
 #!/usr/bin/env bash
-cd "$HOME/clip-studio"
-# YouTube cambia a menudo: se actualiza el descargador al abrir (si falla, se sigue igual)
-timeout 90 uv pip install --quiet --python .venv -U "yt-dlp[default,curl-cffi]" >/dev/null 2>&1 || true
-# Último recurso para YouTube: tu propia sesión del navegador (nunca sale de tu equipo)
-for b in chrome:google-chrome chromium:chromium brave:BraveSoftware/Brave-Browser vivaldi:vivaldi; do
-  [ -d "$HOME/.config/${b#*:}" ] && export CLIP_YTDLP_COOKIES_BROWSER="${b%%:*}" && break
-done
-[ -z "${CLIP_YTDLP_COOKIES_BROWSER:-}" ] && [ -d "$HOME/.mozilla/firefox" ] && export CLIP_YTDLP_COOKIES_BROWSER=firefox
-if ! curl -fs http://127.0.0.1:8000/healthz >/dev/null 2>&1; then
-  nohup .venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000 > "$HOME/clip-studio/registro.log" 2>&1 &
-  for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/healthz >/dev/null 2>&1 && break; sleep 1; done
-fi
+systemctl --user start clip-studio 2>/dev/null
+for i in $(seq 1 120); do curl -fs http://127.0.0.1:8000/healthz >/dev/null 2>&1 && break; sleep 1; done
 xdg-open http://localhost:8000 >/dev/null 2>&1 &
 LAUNCH
 cat > "$DIR/cerrar.sh" <<'STOP'
 #!/usr/bin/env bash
-pkill -f "uvicorn app:app --host 127.0.0.1 --port 8000" && echo "Clip Studio cerrado."
+systemctl --user stop clip-studio && echo "Clip Studio detenido."
 STOP
-chmod +x "$DIR/abrir.sh" "$DIR/cerrar.sh"
+chmod +x "$DIR/servicio.sh" "$DIR/abrir.sh" "$DIR/cerrar.sh"
+mkdir -p "$HOME/.config/systemd/user"
+cat > "$HOME/.config/systemd/user/clip-studio.service" <<UNIT
+[Unit]
+Description=Clip Studio (Support Core Solutions)
+After=network-online.target
+
+[Service]
+ExecStart=$DIR/servicio.sh
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target
+UNIT
+# detiene cualquier copia arrancada a mano y activa el servicio
+pkill -f "uvicorn app:app --host 127.0.0.1 --port 8000" 2>/dev/null || true
+sleep 1
+systemctl --user daemon-reload
+systemctl --user enable --now clip-studio
+# sigue funcionando aunque cierres sesión (procesos largos de video)
+sudo loginctl enable-linger "$USER" || true
 DESK="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
 mkdir -p "$DESK" "$HOME/.local/share/applications"
 ENTRY="[Desktop Entry]
@@ -59,5 +83,7 @@ gio set "$DESK/clip-studio.desktop" metadata::trusted true 2>/dev/null || true
 echo
 echo "==> ¡Listo! Clip Studio está instalado."
 echo "    Icono en el escritorio y en el menú de aplicaciones: 'Clip Studio'."
+echo "    Funciona como servicio: arranca solo al encender la computadora,"
+echo "    puedes cerrar esta terminal cuando quieras."
 echo "    Abriéndolo ahora..."
 "$DIR/abrir.sh"
