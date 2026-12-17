@@ -4,7 +4,15 @@ set -euo pipefail
 URL="https://raw.githubusercontent.com/coresolutions112-star/coretv-downloads/main/clip-studio"
 DIR="$HOME/clip-studio"
 echo "==> Instalando programas necesarios (te pedirá tu contraseña)..."
-sudo pacman -Syu --needed --noconfirm ffmpeg ttf-dejavu uv unzip curl xdg-utils deno
+PAQUETES="ffmpeg ttf-dejavu uv unzip curl xdg-utils deno"
+FALTAN="$(pacman -T $PAQUETES || true)"
+if [ -n "$FALTAN" ]; then
+  # si un repositorio extra (ajeno a Clip Studio) falla, se sigue con los oficiales
+  sudo pacman -Syu --needed --noconfirm $FALTAN \
+    || sudo pacman -Su --needed --noconfirm $FALTAN
+else
+  echo "    (ya estaban instalados)"
+fi
 # cierra una versión anterior abierta para que arranque la nueva
 systemctl --user stop clip-studio 2>/dev/null || true
 pkill -f "uvicorn app:app --host 127.0.0.1 --port 8000" 2>/dev/null || true
