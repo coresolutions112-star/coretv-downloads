@@ -1,0 +1,2 @@
+0718e00bb270c919f608a1614b85b5c88b378b498d388be29e496c5a1c08bf08  CoreTV-Premium-Setup-2.0.0.exe
+d783f89be4b417e5fa1c9c70c4a77f28c4bf6cda98f5b895dcb019bc7d8f64e9  CoreTV-Premium-2.0.0-windows-x64-portable.7z
