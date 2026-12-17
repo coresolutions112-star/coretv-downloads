@@ -8,8 +8,13 @@ PAQUETES="ffmpeg ttf-dejavu uv unzip curl xdg-utils deno"
 FALTAN="$(pacman -T $PAQUETES || true)"
 if [ -n "$FALTAN" ]; then
   # si un repositorio extra (ajeno a Clip Studio) falla, se sigue con los oficiales
-  sudo pacman -Syu --needed --noconfirm $FALTAN \
-    || sudo pacman -Su --needed --noconfirm $FALTAN
+  if ! sudo pacman -Syu --needed --noconfirm $FALTAN; then
+    echo "==> Un repositorio externo no responde; uso solo los oficiales de Arch..."
+    CONF="$(mktemp)"
+    awk '/^\[/{s=$0; gsub(/[][]/,"",s); keep=(s=="options"||s=="core"||s=="extra"||s=="multilib")} keep' /etc/pacman.conf > "$CONF"
+    sudo pacman --config "$CONF" -Syu --needed --noconfirm $FALTAN
+    rm -f "$CONF"
+  fi
 else
   echo "    (ya estaban instalados)"
 fi
