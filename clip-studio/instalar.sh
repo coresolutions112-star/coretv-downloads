@@ -20,7 +20,7 @@ else
 fi
 # cierra una versión anterior abierta para que arranque la nueva
 systemctl --user stop clip-studio 2>/dev/null || true
-pkill -f "uvicorn app:app --host 127.0.0.1 --port 8000" 2>/dev/null || true
+pkill -f "uvicorn app:app --host" 2>/dev/null || true
 echo "==> Descargando Clip Studio..."
 TMP=$(mktemp -d)
 curl -fL --progress-bar -o "$TMP/clip-studio.zip" "$URL/clip-studio.zip"
@@ -44,7 +44,11 @@ for b in chrome:google-chrome chromium:chromium brave:BraveSoftware/Brave-Browse
   if [ -d "$HOME/.config/${b#*:}" ]; then export CLIP_YTDLP_COOKIES_BROWSER="${b%%:*}"; break; fi
 done
 if [ -z "${CLIP_YTDLP_COOKIES_BROWSER:-}" ] && [ -d "$HOME/.mozilla/firefox" ]; then export CLIP_YTDLP_COOKIES_BROWSER=firefox; fi
-exec .venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000
+# accesible desde el celular en la misma red wifi, pero nunca desde Internet
+export CLIP_LAN_ONLY=1
+# en tu computadora los clips no se borran solos (1 año); los videos originales, a los 30 días
+export CLIP_RENDER_RETENTION_HOURS=8760 CLIP_SOURCE_RETENTION_DAYS=30
+exec .venv/bin/uvicorn app:app --host 0.0.0.0 --port 8000
 SVC
 cat > "$DIR/abrir.sh" <<'LAUNCH'
 #!/usr/bin/env bash
@@ -73,12 +77,19 @@ TimeoutStopSec=30
 WantedBy=default.target
 UNIT
 # detiene cualquier copia arrancada a mano y activa el servicio
-pkill -f "uvicorn app:app --host 127.0.0.1 --port 8000" 2>/dev/null || true
+pkill -f "uvicorn app:app --host" 2>/dev/null || true
 sleep 1
 systemctl --user daemon-reload
 systemctl --user enable --now clip-studio
 # sigue funcionando aunque cierres sesión (procesos largos de video)
 sudo loginctl enable-linger "$USER" || true
+# si hay cortafuegos activo, deja entrar al celular por el puerto 8000
+if systemctl is-active --quiet firewalld 2>/dev/null; then
+  sudo firewall-cmd --permanent --add-port=8000/tcp >/dev/null && sudo firewall-cmd --reload >/dev/null || true
+fi
+if command -v ufw >/dev/null 2>&1 && sudo ufw status 2>/dev/null | grep -q "Status: active"; then
+  sudo ufw allow 8000/tcp >/dev/null || true
+fi
 DESK="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
 mkdir -p "$DESK" "$HOME/.local/share/applications"
 ENTRY="[Desktop Entry]
@@ -98,5 +109,14 @@ echo "==> ¡Listo! Clip Studio está instalado."
 echo "    Icono en el escritorio y en el menú de aplicaciones: 'Clip Studio'."
 echo "    Funciona como servicio: arranca solo al encender la computadora,"
 echo "    puedes cerrar esta terminal cuando quieras."
+IP="$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src") print $(i+1)}')"
+if [ -n "$IP" ]; then
+  echo
+  echo "    DESDE TU IPHONE (conectado al mismo wifi) abre en Safari:"
+  echo "        http://$IP:8000"
+  echo "    Luego toca Compartir > 'Agregar a inicio' y queda como una app."
+  echo "    (En la computadora también verás un código QR para escanear.)"
+fi
+echo
 echo "    Abriéndolo ahora..."
 "$DIR/abrir.sh"
