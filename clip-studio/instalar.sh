@@ -23,8 +23,8 @@ systemctl --user stop clip-studio 2>/dev/null || true
 pkill -f "uvicorn app:app --host" 2>/dev/null || true
 echo "==> Descargando Clip Studio..."
 TMP=$(mktemp -d)
-curl -fL --progress-bar -o "$TMP/clip-studio.zip" "$URL/clip-studio.zip"
-curl -fsSL -o "$TMP/clip-studio.svg" "$URL/clip-studio.svg"
+curl -fL --progress-bar -o "$TMP/clip-studio.zip" "$URL/clip-studio.zip?v=$(date +%s)"
+curl -fsSL -o "$TMP/clip-studio.svg" "$URL/clip-studio.svg?v=$(date +%s)"
 mkdir -p "$DIR"
 # conserva tus datos (carpeta data) si ya estaba instalado
 unzip -oq "$TMP/clip-studio.zip" -d "$HOME"
