@@ -1,0 +1,9 @@
+{
+  "versionCode": 35,
+  "versionName": "2.0.5",
+  "apkUrl": "https://raw.githubusercontent.com/coresolutions112-star/coretv-downloads/adf6d38c4a9e4ae6261869e78a239a110147a923/android/CoreTV-Premium.apk",
+  "sha256": "f14880df6d08b74a7524f2e424f2718e09c1bed807434535d866bfa323071d64",
+  "sizeBytes": 5395119,
+  "notes": "Novedades: más rápida y fluida, y avisa sola cuando hay una versión nueva.",
+  "mandatory": false
+}
