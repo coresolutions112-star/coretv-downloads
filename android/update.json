@@ -1,0 +1,9 @@
+{
+  "versionCode": 34,
+  "versionName": "2.0.0-prueba.5",
+  "apkUrl": "https://raw.githubusercontent.com/coresolutions112-star/coretv-downloads/7e6ce1bde480181c12c3de5b4266d530f70d10fc/android/CoreTV-Android-2.0.0-prueba.2.apk",
+  "sha256": "43de5202feeb83e011f06ae6b1bf64f0220b7500779188a7a4dc73d9099449cb",
+  "sizeBytes": 5395129,
+  "notes": "Novedades: la app avisa sola cuando hay una versión nueva y va más fluida al salir del reproductor.",
+  "mandatory": false
+}
