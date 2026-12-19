@@ -1,0 +1,27 @@
+name: Sincronizar APK de Downloader
+on:
+  push:
+    branches: [prueba-android-2.0]
+    paths: ['.github/workflows/sync-downloader-apk.yml']
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copiar el APK publicado a la ruta del código 4619402
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git --hostname github.com
+          git clone --no-tags --single-branch --branch prueba-android-2.0 "https://github.com/$GITHUB_REPOSITORY.git" repo
+          cd repo
+          git fetch --no-tags origin refs/heads/main
+          git show FETCH_HEAD:android/CoreTV-Premium.apk > android/CoreTV-Android-2.0.0-prueba.2.apk
+          cd android
+          echo '78f3a56e45334a4d6df9c1138a1446692603bc67cf5f72e04efd2aed2dab245a  CoreTV-Android-2.0.0-prueba.2.apk' > CoreTV-Android-2.0.0-prueba.2.apk.sha256
+          sha256sum -c CoreTV-Android-2.0.0-prueba.2.apk.sha256
+          git add CoreTV-Android-2.0.0-prueba.2.apk CoreTV-Android-2.0.0-prueba.2.apk.sha256
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Actualizar APK del código Downloader 4619402'
+          git push origin HEAD:refs/heads/prueba-android-2.0
