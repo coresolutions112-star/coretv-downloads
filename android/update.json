@@ -1,9 +1,9 @@
 {
-  "versionCode": 37,
-  "versionName": "2.0.7",
-  "apkUrl": "https://raw.githubusercontent.com/coresolutions112-star/coretv-downloads/21deb362f1f3d2d80a18c5b4a876007c63edac5e/android/CoreTV-Premium.apk",
-  "sha256": "17b61f43efcea71b6640841421d5acf947178caf14669a8336043c5a0c29a146",
-  "sizeBytes": 5395141,
-  "notes": "Novedades: lupa para buscar canales dentro de cada categoría, las películas ya no quedan en negro al volver a abrirlas y se corrigió un cierre inesperado.",
+  "versionCode": 38,
+  "versionName": "2.0.8",
+  "apkUrl": "https://raw.githubusercontent.com/coresolutions112-star/coretv-downloads/7d7509b3b54c9e758608529de251dcca4d4aade5/android/CoreTV-Premium.apk",
+  "sha256": "d0fbe5ad0dea84d3906e12246d30061ae2598d1fdb72defca19250624e3c7f46",
+  "sizeBytes": 5411533,
+  "notes": "Novedades: abre directo en Destacados, el contenido carga el doble de rápido, las categorías de películas y series abren al instante y se corrigió otro cierre inesperado.",
   "mandatory": false
 }
